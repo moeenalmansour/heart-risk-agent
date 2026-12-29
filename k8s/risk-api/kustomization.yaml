@@ -8,4 +8,4 @@ resources:
 images:
   - name: risk-api
     newName: ghcr.io/moeenalmansour/heart-risk-agent/risk-api
-    newTag: sha-98e90a6
+    newTag: sha-757375c
