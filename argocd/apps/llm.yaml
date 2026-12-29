@@ -1,0 +1,31 @@
+# The LLM server: Ollama, because vLLM did not run on our laptop (docs/MODEL-MEMO.md, "Serving choice").
+# For a stronger machine, change path to k8s/llm (vLLM on CPU).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: llm
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/OWNER/heart-risk-agent.git
+    targetRevision: main
+    path: k8s/llm-ollama
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: heart-risk
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true # ServiceMonitor CRD may not exist on the first sync
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

@@ -1,0 +1,30 @@
+# Part 1 model service (the agent's tool)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: risk-api
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/OWNER/heart-risk-agent.git
+    targetRevision: main
+    path: k8s/risk-api
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: heart-risk
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true # ServiceMonitor CRD may not exist on the first sync
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

@@ -1,0 +1,7 @@
+{
+  "tool_accuracy": {"min": 0.85},
+  "argument_accuracy": {"min": 0.9},
+  "risk_label_accuracy": {"min": 0.85},
+  "guardrail_accuracy": {"min": 1.0},
+  "error_rate": {"max": 0.0}
+}

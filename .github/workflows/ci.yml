@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHON_VERSION: "3.12"
+  LLM_MODEL: qwen2.5:1.5b
+
+jobs:
+  # 1. Lint and unit tests for both services (fast, no LLM needed)
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [risk-api, agent]
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Run tests
+        run: pytest
+
+  # 2. Golden-set evaluation gate: the real agent, a real LLM and the real Part 1 model
+  eval:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      MLFLOW_TRACKING_URI: sqlite:///mlflow.db
+      LLM_BASE_URL: http://localhost:11434/v1
+      RISK_API_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Start the LLM (Ollama, same model as the cluster)
+        run: |
+          mkdir -p ~/.ollama
+          docker run -d --name ollama -p 11434:11434 -v ~/.ollama:/root/.ollama ollama/ollama:0.40.24
+      - name: Train the Part 1 model and start risk-api
+        working-directory: risk-api
+        run: |
+          pip install -r requirements-train.txt
+          python -m training.train
+          python -m training.promote
+          nohup uvicorn app.main:app --port 8000 > ../risk-api.log 2>&1 &
+      - name: Download the model weights
+        run: |
+          for i in $(seq 1 30); do curl -sf localhost:11434/api/version && break; sleep 2; done
+          docker exec ollama ollama pull "$LLM_MODEL"
+          curl -sf localhost:8000/ready
+      - name: Run the golden set (gate)
+        working-directory: agent
+        run: |
+          pip install -r requirements.txt
+          python -m eval.run_eval --out eval-results.json
+      - name: Save the evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: agent/eval-results.json
+
+  # 3. Build, scan and push both images (only if tests and the eval gate passed)
+  build:
+    needs: [test, eval]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # one failed image must not cancel the other one
+      matrix:
+        service: [risk-api, agent]
+    permissions:
+      contents: read
+      packages: write
+    env:
+      MLFLOW_TRACKING_URI: sqlite:///mlflow.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Train and gate the model (risk-api image only)
+        if: matrix.service == 'risk-api'
+        working-directory: risk-api
+        run: |
+          pip install -r requirements-train.txt
+          python -m training.train
+          python -m training.promote
+      - name: Set image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.service }}:sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - name: Build image
+        run: docker build -t "$IMAGE" ${{ matrix.service }}
+      - name: Security scan
+        run: >
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.57.1
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+      - name: Push image
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          # GHCR sometimes answers "denied" to the first push of a new package, so try again
+          for try in 1 2 3 4; do
+            docker push "$IMAGE" && exit 0
+            echo "Push failed (try $try of 4)"; sleep 10
+          done
+          exit 1
+
+  # 4. GitOps: write the new tags into Git. Argo CD sees the commit and deploys it.
+  # main is protected (docs/EVALUATION.md), so this job pushes with a deploy key that may bypass
+  # the ruleset. Without the DEPLOY_KEY secret, checkout uses the normal GITHUB_TOKEN.
+  deploy:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # the newest main, so the push also works if another PR was merged meanwhile
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+      - name: Update image tags in k8s/
+        run: |
+          for service in risk-api agent; do
+            file="k8s/$service/kustomization.yaml"
+            sed -i "s|newName: .*|newName: ghcr.io/${GITHUB_REPOSITORY,,}/$service|" "$file"
+            sed -i "s|newTag: .*|newTag: sha-${GITHUB_SHA::7}|" "$file"
+          done
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -am "deploy: sha-${GITHUB_SHA::7} [skip ci]"
+          git push

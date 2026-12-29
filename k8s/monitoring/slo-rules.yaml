@@ -1,0 +1,102 @@
+# SLOs for the HeartCheck agent (see docs/SLO.md)
+#   Availability: 99% of chat requests do not fail (outcome="error") over 30 days.
+#   Latency:      95% of chat requests answer in under 45 seconds.
+# The availability alert uses the multi-window burn-rate method from the Google SRE workbook.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: heart-agent-slo
+spec:
+  groups:
+    - name: heart-agent-slo-recording
+      interval: 30s
+      rules:
+        - record: slo:agent_error_ratio:rate5m
+          expr: |
+            sum(rate(agent_requests_total{outcome="error"}[5m]))
+            / clamp_min(sum(rate(agent_requests_total[5m])), 1e-9)
+        - record: slo:agent_error_ratio:rate30m
+          expr: |
+            sum(rate(agent_requests_total{outcome="error"}[30m]))
+            / clamp_min(sum(rate(agent_requests_total[30m])), 1e-9)
+        - record: slo:agent_error_ratio:rate1h
+          expr: |
+            sum(rate(agent_requests_total{outcome="error"}[1h]))
+            / clamp_min(sum(rate(agent_requests_total[1h])), 1e-9)
+        - record: slo:agent_error_ratio:rate6h
+          expr: |
+            sum(rate(agent_requests_total{outcome="error"}[6h]))
+            / clamp_min(sum(rate(agent_requests_total[6h])), 1e-9)
+        - record: slo:agent_latency_p95:5m
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(agent_request_duration_seconds_bucket[5m])))
+        - record: slo:agent_fast_ratio:rate5m
+          expr: |
+            sum(rate(agent_request_duration_seconds_bucket{le="45.0"}[5m]))
+            / clamp_min(sum(rate(agent_request_duration_seconds_count[5m])), 1e-9)
+
+    - name: heart-agent-slo-alerts
+      rules:
+        # Burning the 1% monthly error budget 14.4x too fast = budget gone in ~2 days
+        - alert: AgentErrorBudgetBurnFast
+          expr: |
+            slo:agent_error_ratio:rate5m > (14.4 * 0.01)
+            and slo:agent_error_ratio:rate1h > (14.4 * 0.01)
+          for: 1m
+          labels:
+            severity: critical
+            slo: availability
+          annotations:
+            summary: "Agent error budget is burning fast ({{ $value | humanizePercentage }} errors)"
+            description: >
+              More than 14.4% of chat requests fail. Check the Grafana dashboard
+              "HeartCheck Agent" and the failing traces in Jaeger. Runbook: docs/RUNBOOK.md
+        - alert: AgentErrorBudgetBurnSlow
+          expr: |
+            slo:agent_error_ratio:rate30m > (6 * 0.01)
+            and slo:agent_error_ratio:rate6h > (6 * 0.01)
+          for: 5m
+          labels:
+            severity: warning
+            slo: availability
+          annotations:
+            summary: "Agent error budget is burning (6x)"
+        - alert: AgentLatencySLOBreach
+          expr: slo:agent_fast_ratio:rate5m < 0.95 and sum(rate(agent_requests_total[5m])) > 0
+          for: 5m
+          labels:
+            severity: warning
+            slo: latency
+          annotations:
+            summary: "Fewer than 95% of chat requests answer within 45 seconds"
+
+    - name: heart-agent-health
+      interval: 15s
+      rules:
+        - alert: RiskApiDown
+          expr: sum(kube_deployment_status_replicas_available{namespace="heart-risk", deployment="heart-risk-api"}) == 0
+          for: 30s
+          labels:
+            severity: critical
+          annotations:
+            summary: "No risk-api pod is available, so the agent cannot predict"
+        - alert: AgentToolErrors
+          expr: sum(rate(agent_tool_calls_total{status="error"}[5m])) > 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Tool calls are failing ({{ $value }} per second)"
+        - alert: InputFeatureDrift
+          expr: max(feature_drift_psi) > 0.25 and on() max(feature_drift_window_size) >= 100
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Patient data drifted from the training data (PSI {{ $value }})"
+        - alert: PromptInjectionSpike
+          expr: sum(increase(guardrail_blocks_total{reason="prompt_injection"}[10m])) > 10
+          labels:
+            severity: info
+          annotations:
+            summary: "Many prompt injection attempts in the last 10 minutes"

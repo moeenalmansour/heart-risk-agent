@@ -1,0 +1,22 @@
+# Values for the kube-prometheus-stack Helm chart, used by scripts/deploy-local-minikube.ps1.
+# Keep the same as valuesObject in argocd/apps/monitoring-stack.yaml.
+# minikube has no etcd/scheduler/controller-manager metrics endpoints we can reach
+kubeEtcd: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeControllerManager: {enabled: false}
+kubeProxy: {enabled: false}
+prometheus:
+  prometheusSpec:
+    retention: 3d
+    scrapeInterval: 15s
+    # pick up ServiceMonitors and rules from every namespace, not only this chart's
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: {cpu: 100m, memory: 400Mi}
+grafana:
+  adminPassword: admin
+  sidecar:
+    dashboards:
+      searchNamespace: ALL

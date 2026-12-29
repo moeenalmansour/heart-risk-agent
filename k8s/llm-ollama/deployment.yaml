@@ -1,0 +1,66 @@
+# The LLM server we use in minikube: Ollama (reasons and vLLM measurements: docs/MODEL-MEMO.md, "Serving
+# choice"). Same Service name and port as vLLM in k8s/llm, so the agent does not change.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm
+  labels:
+    app: llm
+spec:
+  replicas: 1
+  # the first start downloads several GB; the default limit of 10 minutes is too short on a slow network
+  progressDeadlineSeconds: 3600
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: llm
+  template:
+    metadata:
+      labels:
+        app: llm
+    spec:
+      initContainers:
+        - name: pull-model
+          image: ollama/ollama:0.40.24
+          # Download once, then set 4 threads: the same as the CPU limit below. By default Ollama starts
+          # one thread per CPU of the laptop, Kubernetes throttles them, and answers take minutes.
+          command:
+            - sh
+            - -c
+            - |
+              ollama serve &
+              sleep 5
+              ollama show qwen2.5:1.5b > /dev/null 2>&1 || ollama pull qwen2.5:1.5b || exit 1
+              printf 'FROM qwen2.5:1.5b\nPARAMETER num_thread 4\n' > /tmp/Modelfile
+              ollama create qwen2.5:1.5b -f /tmp/Modelfile
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.24
+          env:
+            - name: OLLAMA_KEEP_ALIVE
+              value: "24h"
+          ports:
+            - name: http
+              containerPort: 11434
+          resources:
+            requests:
+              cpu: "2"
+              memory: 3Gi
+            limits:
+              cpu: "4"
+              memory: 5Gi
+          readinessProbe:
+            httpGet:
+              path: /api/version
+              port: 11434
+          volumeMounts:
+            - name: models
+              mountPath: /root/.ollama
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: llm-ollama-models

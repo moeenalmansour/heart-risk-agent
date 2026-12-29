@@ -1,0 +1,21 @@
+# App of apps: apply this one file once. Argo CD then creates every app in argocd/apps/
+# and keeps the cluster equal to Git.
+#   kubectl apply -n argocd -f argocd/root.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: heart-risk-root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/OWNER/heart-risk-agent.git
+    targetRevision: main
+    path: argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

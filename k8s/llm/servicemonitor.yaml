@@ -1,0 +1,13 @@
+# vLLM exposes its own metrics: tokens, queue length, time to first token, KV cache use
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: llm
+spec:
+  selector:
+    matchLabels:
+      app: llm
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
