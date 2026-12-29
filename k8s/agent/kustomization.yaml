@@ -7,5 +7,5 @@ resources:
   - servicemonitor.yaml
 images:
   - name: agent
-    newName: ghcr.io/OWNER/heart-risk-agent/agent
+    newName: ghcr.io/moeenalmansour/heart-risk-agent/agent
     newTag: latest

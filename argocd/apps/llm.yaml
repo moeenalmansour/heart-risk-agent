@@ -10,7 +10,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/OWNER/heart-risk-agent.git
+    repoURL: https://github.com/moeenalmansour/heart-risk-agent.git
     targetRevision: main
     path: k8s/llm-ollama
   destination:

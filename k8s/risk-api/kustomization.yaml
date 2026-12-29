@@ -7,5 +7,5 @@ resources:
   - servicemonitor.yaml
 images:
   - name: risk-api
-    newName: ghcr.io/OWNER/heart-risk-agent/risk-api
+    newName: ghcr.io/moeenalmansour/heart-risk-agent/risk-api
     newTag: latest

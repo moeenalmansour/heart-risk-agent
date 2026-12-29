@@ -1,6 +1,6 @@
 # HeartCheck: an LLM agent on top of our heart-risk model
 
-![CI](https://github.com/OWNER/heart-risk-agent/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/moeenalmansour/heart-risk-agent/actions/workflows/ci.yml/badge.svg)
 
 AI381 Machine Learning Operations, **Project Part 2: LLM and Agent Extension, Operated**.
 Team: [docs/TEAM.md](docs/TEAM.md)
