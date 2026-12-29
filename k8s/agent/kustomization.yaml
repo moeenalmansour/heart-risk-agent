@@ -8,4 +8,4 @@ resources:
 images:
   - name: agent
     newName: ghcr.io/moeenalmansour/heart-risk-agent/agent
-    newTag: latest
+    newTag: sha-98e90a6
