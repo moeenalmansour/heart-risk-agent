@@ -1,15 +1,14 @@
 # Team and ownership (Project Part 2)
 
-Each member owns one part: they open the PR for it, and the next member reviews it.
-Everyone must be able to explain **every** part in the Q&A, and **one teammate's part** in their video.
+The code was pushed to the repository from one account, without per-member pull requests or reviews. The table shows the part each member is responsible for explaining. Everyone must be able to explain every part in the Q&A, and one teammate’s part in their video.
 
-| # | Member | Student ID | Part | Files | Reviewer |
-|---|---|---|---|---|---|
-| 1 | Ahmad Ghandi Al-Qawaqneh | 172934 | **LLM serving + model choice** | `k8s/llm/`, `k8s/llm-ollama/`, `argocd/apps/llm.yaml`, `docs/MODEL-MEMO.md` | #2 |
-| 2 | Mutaz Mohammad Malkawi | 177602 | **Agent, tools and RAG** | `agent/app/agent.py`, `llm.py`, `tools.py`, `rag.py`, `main.py`, `config.py`, `telemetry.py`, `static/`, `agent/knowledge/`, `agent/tests/` (except guardrails), `agent/Dockerfile` | #3 |
-| 3 | Mahmoud Rami Al-Safadi | 181671 | **Evaluation, guardrails and CI** | `agent/app/guardrails.py`, `agent/tests/test_guardrails.py`, `agent/eval/`, `.github/workflows/ci.yml`, `docs/EVALUATION.md` | #4 |
-| 4 | Hashem Murad Khalifeh Bani Issa | 183129 | **Observability + GitOps** | `risk-api/app/telemetry.py`, `risk-api/app/drift.py` (+ metrics in `risk-api/app/main.py`), `k8s/monitoring/`, `k8s/tracing/`, `k8s/agent/`, `k8s/risk-api/`, `argocd/`, `scripts/`, `docs/SLO.md` | #5 |
-| 5 | Mohammad Moeen Qaseem Almansour | 162464 | **FinOps, runbook and docs** | `docs/COST.md`, `docs/RUNBOOK.md`, `docs/architecture.md`, `docs/DEMO.md`, `README.md` | #1 |
+| # | Member | Student ID | Part | Files |
+|---|---|---|---|---|
+| 1 | Ahmad Ghandi Al-Qawaqneh | 172934 | **LLM serving + model choice** | `k8s/llm/`, `k8s/llm-ollama/`, `argocd/apps/llm.yaml`, `docs/MODEL-MEMO.md` |
+| 2 | Mutaz Mohammad Malkawi | 177602 | **Agent, tools and RAG** | `agent/app/agent.py`, `llm.py`, `tools.py`, `rag.py`, `main.py`, `config.py`, `telemetry.py`, `static/`, `agent/knowledge/`, `agent/tests/` (except guardrails), `agent/Dockerfile` |
+| 3 | Mahmoud Rami Al-Safadi | 181671 | **Evaluation, guardrails and CI** | `agent/app/guardrails.py`, `agent/tests/test_guardrails.py`, `agent/eval/`, `.github/workflows/ci.yml`, `docs/EVALUATION.md` |
+| 4 | Hashem Murad Khalifeh Bani Issa | 183129 | **Observability + GitOps** | `risk-api/app/telemetry.py`, `risk-api/app/drift.py` (+ metrics in `risk-api/app/main.py`), `k8s/monitoring/`, `k8s/tracing/`, `k8s/agent/`, `k8s/risk-api/`, `argocd/`, `scripts/`, `docs/SLO.md` |
+| 5 | Mohammad Moeen Qaseem Almansour | 162464 | **FinOps, runbook and docs** | `docs/COST.md`, `docs/RUNBOOK.md`, `docs/architecture.md`, `docs/DEMO.md`, `README.md` |
 
 ## Video (6–8 minutes, alone)
 
@@ -17,7 +16,7 @@ Name: `StudentID_FirstName_LastName_Project2.mp4`, turned in on the Teams assign
 
 1. **Checkpoint 0:** start on your e-learning profile page (name and student ID visible). Then face and voice, screen showing code.
 2. **Your contribution:** show your commits (`git log --author="<your name>" --oneline`) and walk through your files.
-3. **A teammate's part:** explain one other member's part (suggested: the part of the member you reviewed).
+3. **A teammate's part:** explain one other member's part.
 4. **Your two assigned questions** (the instructor assigns them).
 5. **Your confidence ratings** for each part (0–3).
 
