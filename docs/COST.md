@@ -158,3 +158,22 @@ must stay in our cluster, see [MODEL-MEMO.md](MODEL-MEMO.md)) and because there 
 - A bigger model (for example 7B for better Arabic): about 4× the memory and 3–5× the time per chat on CPU, or a GPU.
 - More traffic: one CPU LLM pod handles about 180 chats per hour; beyond that we need more pods.
 - Higher availability (99.9%): a second LLM replica, doubling the largest cost.
+
+## Spot check on my laptop (30 Dec 2026)
+
+Manual test in the chat UI, minikube (6 CPUs), Ollama, `ANSWER_MODE=template`. 6 requests only, so this is a spot check, not a benchmark, and there is no before/after comparison here.
+
+| Request | Latency | Tokens |
+|---|---|---|
+| Patient 1 (first request) | 20.97 s | 1250 |
+| Patient 2 | 7.82 s | 1434 |
+| Patient 3 | 8.38 s | 1623 |
+| Patient 4 | 8.39 s | 1808 |
+| Question: risk factors (new chat) | 14.50 s | 2044 |
+| Question: normal blood pressure | 12.42 s | 2051 |
+
+Mean of all 6: 12.1 s, about $0.72 per 1,000 chats at $0.215 per hour. Warm patient requests (2 to 4): 8.2 s, about $0.49.
+
+Problems found:
+- After several patient messages in the same chat, a general question returned a risk prediction (75%). In a new chat it was answered correctly.
+- The agent said a normal resting blood pressure is "140 or less". Normal is below 120/80; 140 or more is high.
