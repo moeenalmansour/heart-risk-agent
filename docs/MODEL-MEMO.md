@@ -79,8 +79,11 @@ only a reference point here.
 ## Decision and reasons
 
 **Qwen2.5-1.5B-Instruct**, because:
-1. It is the only candidate that **passes the CI gate**. Llama-3.2-1B and Qwen2.5-0.5B get too many of the
-   13 values wrong, and a wrong value means a wrong risk for a real patient.
+1. It is the only candidate that **passes the CI gate**. The [gate thresholds](../agent/eval/thresholds.json)
+   require at least 90% argument accuracy and 85% risk-label accuracy. Both alternatives fell below
+   both thresholds. An incorrect input can leave the predicted label unchanged, so we check the
+   extracted values separately. We compare p50 and p95 latency when choosing a model. Neither is
+   a pass/fail criterion in this gate.
 2. **Arabic** is officially supported, and our Arabic cases prove it. Llama 3.2 does not list Arabic.
 3. **Apache 2.0** is the simplest licence: no user limits, no naming rules.
 4. It fits a laptop: about 3 GB in bfloat16 for vLLM (1 GB at 4-bit for Ollama), so the whole stack
